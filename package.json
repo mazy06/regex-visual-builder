@@ -1,0 +1,45 @@
+{
+  "name": "regex-visual-builder",
+  "productName": "Regex Visual Builder",
+  "description": "Regex Visual Builder hors ligne",
+  "version": "1.0.0",
+  "author": "Toufik Mazy",
+  "license": "MIT",
+  "private": true,
+  "main": "desktop.cjs",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "@resvg/resvg-js": "2.6.2"
+  },
+  "build": {
+    "appId": "com.mazytoufik.regex-visual-builder",
+    "files": [
+      "LICENSE",
+      "icon.svg",
+      "index.html",
+      "app.js",
+      "style.css",
+      "core.js",
+      "desktop.cjs"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "artifactName": "regex-visual-builder-${os}-${arch}.${ext}",
+    "mac": {
+      "target": "dmg",
+      "icon": "desktop.icns",
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "desktop.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  }
+}

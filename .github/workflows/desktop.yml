@@ -1,0 +1,78 @@
+name: Applications de bureau
+on:
+  push:
+    branches: [desktop-packaging-v1]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, target: windows-x64}
+          - {os: macos-15, target: macos-arm64}
+          - {os: macos-15-intel, target: macos-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: node --test
+      - run: npm ci --no-audit --no-fund
+      - run: node desktop/icons.cjs icon.svg
+      - name: Tester la fenêtre isolée et créer l’installateur
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          node_modules/.bin/electron . --desktop-test
+          mkdir -p installers
+          if [[ "$RUNNER_OS" == 'Windows' ]]; then
+            node_modules/.bin/electron-builder --win nsis --x64 --publish never
+            cp dist/*.exe installers/regex-visual-builder-windows-x64.exe
+          else
+            node_modules/.bin/electron-builder --mac dmg --publish never
+            hdiutil verify dist/*.dmg
+            cp dist/*.dmg "installers/regex-visual-builder-${{ matrix.target }}.dmg"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: installers/*
+          if-no-files-found: error
+          retention-days: 3
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Publier après validation des trois plateformes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          for name in "regex-visual-builder"-windows-x64.exe "regex-visual-builder"-macos-{arm64,x64}.dmg; do
+            test -s "$name"
+          done
+          sha256sum *.exe *.dmg > SHA256SUMS.txt
+          gh release create desktop-1.0.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+            --title "Regex Visual Builder · Bureau 1.0.0" --notes "Version de bureau hors ligne. Les données restent sur votre ordinateur. Windows 64 bits et macOS (Apple Silicon ou Intel). Les applications ne sont pas signées par un certificat éditeur." *.exe *.dmg SHA256SUMS.txt
