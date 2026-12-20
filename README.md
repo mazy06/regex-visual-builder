@@ -18,13 +18,15 @@
   <img src="docs/regex-clair.png" alt="Schéma d'une expression régulière avec ses blocs, son texte de test et son explication" width="850">
 </picture>
 
+[Application de bureau](https://github.com/mazy06/regex-visual-builder/releases/tag/desktop-1.0.0) · [Code signing policy](CODE_SIGNING.md)
+
 </div>
 
 ## Installation
 
 Il n'y en a pas : [ouvre la version en ligne](https://mazy06.github.io/regex-visual-builder/) dans ton navigateur.
 
-Pour l'utiliser sans connexion, [télécharge le projet](https://github.com/mazy06/regex-visual-builder/archive/refs/heads/main.zip), décompresse-le et ouvre `index.html` dans ton navigateur, sur macOS, Windows ou Linux.
+Pour l’utiliser hors ligne, télécharge [l’application Windows ou macOS](https://mazytoufik.com/projets/regex-visual-builder#installation).
 
 Dans les deux cas, **ton texte ne quitte jamais ton ordinateur** : tout le travail se fait dans la page, qui n'envoie rien et ne contient aucun suivi.
 
