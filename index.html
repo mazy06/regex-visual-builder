@@ -23,7 +23,7 @@
   <div class="cols">
     <section class="pane" aria-label="Créer">
       <header class="t"><div class="tabs" role="tablist" data-tabs="make"><button role="tab" data-p="blocks">Blocs</button><button role="tab" data-p="examples">Exemples</button><button role="tab" data-p="library">Modèles</button></div></header>
-      <div class="body" data-p="blocks"><div id="blocks"></div><button id="add">Ajouter un bloc</button><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px"><label class="check"><input type="checkbox" id="atStart" checked>Dès le début</label><label class="check"><input type="checkbox" id="atEnd" checked>Jusqu’à la fin</label></div></div>
+      <div class="body" data-p="blocks"><button id="take" class="main" hidden>Convertir l’expression en blocs</button><div id="blocks"></div><button id="add">Ajouter un bloc</button><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px"><label class="check"><input type="checkbox" id="atStart" checked>Dès le début</label><label class="check"><input type="checkbox" id="atEnd" checked>Jusqu’à la fin</label></div></div>
       <div class="body ex" data-p="examples" hidden><label for="samples">Écris quelques textes à reconnaître, un par ligne. Plus ils sont variés, plus l’expression est juste.</label><textarea id="samples" class="mono" spellcheck="false">FA-2026-001
 FA-2025-417
 FA-2024-098</textarea><p id="found"></p><button class="main" id="guess">Trouver l’expression</button></div>

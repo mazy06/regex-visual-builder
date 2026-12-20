@@ -77,3 +77,19 @@ test('matches', () => {
   assert.equal(R.matches('a', '', 'aaa').length, 1);
   assert.equal(R.matches('x*', 'g', 'ab').length, 3);
 });
+
+test('an expression becomes blocks and back without changing its meaning', () => {
+  const back = s => { const r = R.toBlocks(s); return R.build(r.blocks, r); };
+  const types = s => R.toBlocks(s).blocks.map(b => b.type);
+  assert.deepEqual(types('^FA-(?<annee>\\d{4})[\\-/][A-Za-z0-9]+(?:x|y\\.z)?$'), ['text', 'digit', 'oneOf', 'alnum', 'words']);
+  assert.deepEqual(types('(\\d+)-(a|b)[^;]*?'), ['digit', 'text', 'words', 'noneOf']);
+  assert.deepEqual(types('(?=x)\\bé(?:a\\d)+'), ['raw', 'text', 'raw']);
+  // Blocks are rebuilt exactly as written when the syntax is the one that they use.
+  for (const s of ['^FA-(?<annee>\\d{4})[\\-/][A-Za-z0-9]+(?:x|y\\.z)?$', '(\\d+)-(?:a|b)[^;]*?', '^(?<pays>FR|BE)-(a|b)$', '(?=x)\\bé(?:a\\d)+', '(a)\\1', '(?<n>(a)b)\\k<n>', '()x', '(?<v>)', '\\n\\t', '.*?', '[]', '[^]', 'a{0}', '(?:ab){2,}?']) assert.equal(back(s), s);
+  const sources = [...R.LIBRARY.map(p => p.source), '^a|b$', 'a|b', '(a|b)', '(?:a|)', '(?:(?:a))+', '[0-9]+', '(?:a,b|c)', '(?:a|b)(?:c|\\d)', '(x\\d)+', '((a)|b)+c', '[-a]', '[a^]', '[\\]\\\\]', '\\/a', 'ab+', '(?:^a)', '^^a$$', '$', '^', 'a b', '(?<a_b>x)', '[ ]'];
+  const texts = [...R.LIBRARY.flatMap(p => [...p.yes, ...p.no]), '', 'a', 'b', 'ab', 'aab', 'abb', 'bc', 'ac', 'xc', 'a,b', 'c', 'x1x2', 'ba', '-', '^', ']', '\\', '/a', 'a b', 'a5', 'a$', 'xa', ' '];
+  for (const s of sources) {
+    const one = new RegExp(s), two = new RegExp(back(s));
+    for (const t of texts) assert.deepEqual([...(two.exec(t) || ['none'])], [...(one.exec(t) || ['none'])], s + ' became ' + back(s) + ' on ' + t);
+  }
+});

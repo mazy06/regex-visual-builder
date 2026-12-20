@@ -31,6 +31,7 @@ Dans les deux cas, **ton texte ne quitte jamais ton ordinateur** : tout le trava
 
 - **Avec des blocs** : choisis « chiffre », « lettre », « un mot parmi »…, indique combien de fois, et nomme ce que tu veux récupérer.
 - **Avec des exemples** : écris `FA-2026-001` et `FA-2025-417`, l'outil trouve `^FA-\d{4}-\d{3}$`.
+- **À partir d'une expression existante** : colle-la, puis clique sur **Convertir l'expression en blocs** pour la modifier sans toucher à la syntaxe.
 - **Avec un modèle** : e-mail, téléphone, date, UUID, adresse IP, montant et d'autres, chacun testé sur des exemples justes et faux.
 
 ## Comprendre une expression
@@ -50,7 +51,7 @@ L'onglet **Code** donne le code prêt à coller pour JavaScript, Java, Python et
 - L'expression s'écrit avec la syntaxe JavaScript. Les particularités d'autres langages, comme `(?>…)` ou `a++` en Java, sont refusées.
 - Le test en direct utilise le moteur JavaScript du navigateur.
 - « Avec des exemples » propose un point de départ : vérifie-le avec des textes qui doivent être refusés.
-- Les blocs servent à créer. Une expression collée n'est pas retransformée en blocs.
+- Quand aucun bloc ne convient, par exemple pour `(?=…)`, le morceau est gardé tel quel dans un bloc « Expression libre ».
 - Les modèles vérifient la forme, pas l'existence : le 31/02 est accepté comme date.
 
 ## Développement

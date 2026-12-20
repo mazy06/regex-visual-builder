@@ -35,3 +35,5 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;p
 .lib{display:grid;gap:6px}.lib button{justify-content:space-between;white-space:normal;text-align:left}.lib small{color:var(--muted);overflow-wrap:anywhere;font-size:13px}
 #code{margin:10px 0;padding:12px;background:var(--page);border-radius:10px;font-size:13px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:1080px){.cols{grid-template-columns:minmax(0,1fr)}.cols .pane{height:auto;max-height:560px}}
+
+#take{width:100%;justify-content:center;margin-bottom:10px}

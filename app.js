@@ -26,12 +26,13 @@
     $('flagText').textContent = flags;
     for (const b of $('flags').children) b.setAttribute('aria-pressed', flags.includes(b.dataset.f));
     try { tree = R.parse(source); new RegExp(source, flags); } catch (e) {
-      tree = null; $('box').classList.add('bad');
+      tree = null; $('take').hidden = true; $('box').classList.add('bad');
       notes.append(el('li', 'bad', e instanceof R.RegexError ? e.message + ' (caractère ' + (e.pos + 1) + ')' : e instanceof SyntaxError ? 'Le navigateur refuse cette expression avec les options ' + flags + '.' : String(e)));
       $('rail').replaceChildren(); $('why').replaceChildren(); $('code').textContent = ''; $('codeNotes').replaceChildren(); $('count').textContent = ''; $('groups').replaceChildren(); marks.textContent = '';
       worker?.terminate(); worker = null; clearTimeout(timer);
       return;
     }
+    $('take').hidden = !source || source === built();
     R.warnings(source, tree).forEach(w => notes.append(el('li', '', w.text)));
     // Every text placed in the drawing is escaped by diagram().
     $('rail').innerHTML = R.diagram(tree, measure).svg;
@@ -91,7 +92,10 @@
   // ---- Create -----------------------------------------------------------------------------
 
   function use(source, f) { re.value = source; if (f !== undefined) flags = f; update(); }
-  const fromBlocks = () => use(R.build(blocks, { start: $('atStart').checked, end: $('atEnd').checked }));
+  const built = () => R.build(blocks, { start: $('atStart').checked, end: $('atEnd').checked });
+  const fromBlocks = () => use(built());
+  /** Copies the expression typed above into the blocks. */
+  $('take').onclick = () => { const r = R.toBlocks(re.value); blocks = r.blocks; $('atStart').checked = r.start; $('atEnd').checked = r.end; drawBlocks(); fromBlocks(); toast(blocks.length > 1 ? blocks.length + ' blocs créés' : 'Un bloc créé'); };
   const COUNTS = { '1,1': 'une fois', '0,1': 'facultatif', '1,': '1 fois ou plus', '0,': '0 fois ou plus', custom: 'nombre précis…' };
 
   function drawBlocks() {
@@ -105,10 +109,10 @@
       count.onchange = () => { b.custom = count.value === 'custom'; if (!b.custom) { const [a, z] = count.value.split(','); b.min = +a; b.max = z ? +z : null; } else { b.min = Math.max(1, b.min); b.max ??= b.min; } drawBlocks(); fromBlocks(); };
       const field = (label, value, set, type = 'text') => { const f = el('input'); f.type = type; f.value = value ?? ''; f.placeholder = label; f.setAttribute('aria-label', label + ', bloc ' + (i + 1)); if (type === 'number') { f.min = 0; f.max = 999; f.style.flex = '0 1 72px'; } f.oninput = () => { set(f.value); fromBlocks(); }; return f; };
       box.append(type, iconButton('up', 'Monter', () => { if (i) { [blocks[i - 1], blocks[i]] = [b, blocks[i - 1]]; drawBlocks(); fromBlocks(); } }), iconButton('remove', 'Retirer', () => { blocks.splice(i, 1); drawBlocks(); fromBlocks(); }));
-      if (R.BLOCKS[b.type].value) box.append(field(b.type === 'words' ? 'Mots, séparés par des virgules' : 'Texte', b.value, v => { b.value = v; }));
+      if (R.BLOCKS[b.type].value) box.append(field(b.type === 'words' ? 'Mots, séparés par des virgules' : b.type === 'raw' ? 'Expression' : 'Texte', b.value, v => { b.value = v; }));
       box.append(count);
       if (custom) box.append(field('Minimum', b.min, v => { b.min = Math.min(999, Math.max(0, +v || 0)); }, 'number'), field('Maximum', b.max, v => { b.max = v === '' ? null : Math.min(999, Math.max(0, +v)); }, 'number'));
-      box.append(field('Nom du groupe', b.capture, v => { b.capture = v.replace(/[^A-Za-z0-9]/g, '').replace(/^\d+/, ''); }));
+      box.append(field(b.capture === true ? 'Groupe sans nom' : 'Nom du groupe', b.capture === true ? '' : b.capture, v => { b.capture = v.replace(/[^A-Za-z0-9]/g, '').replace(/^\d+/, ''); }));
       return box;
     }));
   }

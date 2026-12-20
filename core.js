@@ -284,22 +284,77 @@
     text: { name: 'Texte exact', value: 'texte' }, words: { name: 'Un mot parmi', value: 'oui, non' },
     digit: { name: 'Chiffre', re: '\\d' }, letter: { name: 'Lettre', re: '[A-Za-z]' }, accent: { name: 'Lettre, accents compris', re: '[A-Za-zÀ-ÖØ-öø-ÿ]' }, upper: { name: 'Majuscule', re: '[A-Z]' }, lower: { name: 'Minuscule', re: '[a-z]' },
     alnum: { name: 'Lettre ou chiffre', re: '[A-Za-z0-9]' }, space: { name: 'Espace', re: '\\s' }, any: { name: 'N’importe quoi', re: '.' },
-    oneOf: { name: 'Un caractère parmi', value: '-_.' }, noneOf: { name: 'Tout sauf', value: ';,' },
+    oneOf: { name: 'Un caractère parmi', value: '-_.' }, noneOf: { name: 'Tout sauf', value: ';,' }, raw: { name: 'Expression libre', value: '(?:a|b)' },
   };
 
-  /** @param blocks [{type, value, min, max, capture}], where max null means no limit */
+  /** @param blocks [{type, value, min, max, lazy, capture}], where max null means no limit and capture true means an unnamed group */
   function build(blocks, { start = false, end = false } = {}) {
     const body = blocks.map(b => {
       const d = BLOCKS[b.type], v = b.value || '';
       if (d.value && !v) return '';
-      let re = d.re || (b.type === 'text' ? escapeText(v) : b.type === 'words' ? '(?:' + v.split(',').map(x => escapeText(x.trim())).filter(Boolean).join('|') + ')' : '[' + (b.type === 'noneOf' ? '^' : '') + escapeSet(v) + ']');
+      let re = d.re || (b.type === 'raw' ? v : b.type === 'text' ? escapeText(v) : b.type === 'words' ? '(?:' + v.split(',').map(x => escapeText(x.trim())).filter(Boolean).join('|') + ')' : '[' + (b.type === 'noneOf' ? '^' : '') + escapeSet(v) + ']');
       const min = b.min ?? 1, max = b.max === undefined ? 1 : b.max === null ? Infinity : Math.max(b.max, min);
       const q = min === 1 && max === 1 ? '' : min === 0 && max === 1 ? '?' : max === Infinity ? min === 0 ? '*' : min === 1 ? '+' : '{' + min + ',}' : min === max ? '{' + min + '}' : '{' + min + ',' + max + '}';
-      if (q && b.type === 'text' && [...v].length > 1) re = '(?:' + re + ')';
-      const name = (b.capture || '').trim();
-      return name ? '(?<' + name + '>' + re + q + ')' : re + q;
+      if (q && b.type === 'text' && [...v].length > 1 || b.type === 'raw' && !single(v, q)) re = '(?:' + re + ')';
+      if (b.type === 'words' && !q && b.capture) re = re.slice(3, -1);
+      if (b.capture === true) return '(' + re + q + (q && b.lazy ? '?' : '') + ')';
+      const name = (b.capture || '').trim(), all = re + q + (q && b.lazy ? '?' : '');
+      return name ? '(?<' + name + '>' + all + ')' : all;
     }).join('');
     return (start ? '^' : '') + body + (end ? '$' : '');
+  }
+
+  /** False when a free expression must be grouped to keep its meaning next to other blocks or before a repetition. */
+  function single(source, repeated) {
+    let n;
+    try { n = parse(source); } catch (e) { return !repeated; }
+    return n.t !== 'alt' && !(repeated && (n.t === 'seq' || n.t === 'rep'));
+  }
+
+  /** The reverse of build(): what no block can express is kept as it is in a free block. */
+  function toBlocks(source) {
+    const tree = parse(source), items = merged(tree).slice();
+    const anchor = (n, kind) => n && n.t === 'anchor' && n.kind === kind;
+    const start = anchor(items[0], '^'); if (start) items.shift();
+    const end = anchor(items[items.length - 1], '$'); if (end) items.pop();
+    const cut = n => source.slice(n.start, n.end), plain = n => n.t === 'char' && ![...n.value].some(c => c < ' ' || c === '\x7f' || c === '\u2028' || c === '\u2029');
+    const bySource = {}; for (const [type, d] of Object.entries(BLOCKS)) if (d.re) bySource[d.re] = type;
+    bySource['[0-9]'] = 'digit'; bySource['[a-zA-Z]'] = 'letter';
+
+    function simple(n) {
+      if (bySource[cut(n)]) return { type: bySource[cut(n)] };
+      if (plain(n)) return { type: 'text', value: n.value };
+      if (n.t === 'set' && n.items.length && n.items.every(plain)) return { type: n.not ? 'noneOf' : 'oneOf', value: n.items.map(c => c.value).join('') };
+      if (n.t === 'group') {
+        if (n.item.t === 'alt') return words(n.item);
+        const inner = merged(n.item);
+        if (inner.length === 1 && plain(inner[0])) return { type: 'text', value: inner[0].value };
+      }
+      return null;
+    }
+    function words(alt) {
+      const all = alt.items.map(o => { const m = merged(o); return m.length === 1 && plain(m[0]) ? m[0].value : null; });
+      return all.every(w => w && w === w.trim() && !w.includes(',')) ? { type: 'words', value: all.join(', ') } : null;
+    }
+    function block(n) {
+      if (n.t === 'capture') {
+        const capture = n.name || true, inner = n.item.t === 'alt' ? words(n.item) : merged(n.item).length === 1 && merged(n.item)[0].t !== 'capture' ? block(merged(n.item)[0]) : null;
+        if (inner && !inner.capture) return { min: 1, max: 1, ...inner, capture };
+        return n.item.start === n.item.end ? { type: 'raw', value: cut(n), min: 1, max: 1 } : { type: 'raw', value: cut(n.item), min: 1, max: 1, capture };
+      }
+      if (n.t === 'rep') {
+        const inner = simple(n.item) || { type: 'raw', value: cut(n.item) };
+        return { ...inner, min: n.min, max: n.max === Infinity ? null : n.max, ...(n.lazy ? { lazy: true } : {}) };
+      }
+      return { ...(simple(n) || { type: 'raw', value: cut(n) }), min: 1, max: 1 };
+    }
+    // Neighbouring parts that no block can express read better as one.
+    const blocks = [];
+    for (const n of items) {
+      const b = block(n), last = blocks[blocks.length - 1], joined = x => x && x.type === 'raw' && !x.capture && x.min === 1 && x.max === 1;
+      if (joined(b) && joined(last)) last.value += b.value; else blocks.push(b);
+    }
+    return { blocks, start, end };
   }
 
   /** Finds an expression that accepts every example, from runs of digits, letters and fixed characters. */
@@ -408,6 +463,6 @@
     return out;
   }
 
-  const api = { RegexError, parse, explain, warnings, convert, snippets, build, fromExamples, escapeText, diagram, matches, walk, BLOCKS, LIBRARY };
+  const api = { RegexError, parse, explain, warnings, convert, snippets, build, toBlocks, fromExamples, escapeText, diagram, matches, walk, BLOCKS, LIBRARY };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Regex = api;
 })(typeof self !== 'undefined' ? self : this);
