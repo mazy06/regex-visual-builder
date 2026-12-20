@@ -6,7 +6,7 @@
 
 **Crée une expression régulière sans connaître la syntaxe, et comprends celles des autres grâce à un schéma et une explication en français.**
 
-[Installation](#installation) · [Créer](#créer-une-expression) · [Comprendre](#comprendre-une-expression) · [Limites](#limites)
+[**Essayer en ligne ↗**](https://mazy06.github.io/regex-visual-builder/) · [Installation](#installation) · [Créer](#créer-une-expression) · [Comprendre](#comprendre-une-expression) · [Limites](#limites)
 
 [![build](https://github.com/mazy06/regex-visual-builder/actions/workflows/build.yml/badge.svg)](https://github.com/mazy06/regex-visual-builder/actions/workflows/build.yml)
 ![Sans installation](https://img.shields.io/badge/installation-aucune-brightgreen)
@@ -21,9 +21,11 @@
 
 ## Installation
 
-Il n'y en a pas. [Télécharge le projet](https://github.com/mazy06/regex-visual-builder/archive/refs/heads/main.zip), décompresse-le et ouvre `index.html` dans ton navigateur, sur macOS, Windows ou Linux.
+Il n'y en a pas : [ouvre la version en ligne](https://mazy06.github.io/regex-visual-builder/) dans ton navigateur.
 
-La page fonctionne sans connexion. **Ton texte ne quitte jamais ton ordinateur** : il n'y a ni serveur, ni suivi, ni dépendance.
+Pour l'utiliser sans connexion, [télécharge le projet](https://github.com/mazy06/regex-visual-builder/archive/refs/heads/main.zip), décompresse-le et ouvre `index.html` dans ton navigateur, sur macOS, Windows ou Linux.
+
+Dans les deux cas, **ton texte ne quitte jamais ton ordinateur** : tout le travail se fait dans la page, qui n'envoie rien et ne contient aucun suivi.
 
 ## Créer une expression
 
