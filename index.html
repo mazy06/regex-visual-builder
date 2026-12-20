@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regex Visual Builder</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.dataset.theme=(()=>{try{return localStorage.getItem('theme')}catch{}})()||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<header class="top">
+  <h1><img src="icon.svg" alt="">Regex Visual Builder</h1><span class="grow"></span>
+  <button class="icon" id="theme" aria-label="Changer de thème" title="Changer de thème"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg></button>
+</header>
+<main>
+  <section class="pane" aria-label="Expression">
+    <div class="expr"><div class="box mono" id="box">/<input class="mono" id="re" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Expression régulière">/<span id="flagText"></span></div>
+      <div class="tabs" id="flags" role="group" aria-label="Options"></div><button class="main" id="copy">Copier</button></div>
+    <ul class="notes" id="notes" role="status"></ul>
+    <div id="rail" tabindex="0" aria-label="Schéma"></div>
+  </section>
+  <div class="cols">
+    <section class="pane" aria-label="Créer">
+      <header class="t"><div class="tabs" role="tablist" data-tabs="make"><button role="tab" data-p="blocks">Blocs</button><button role="tab" data-p="examples">Exemples</button><button role="tab" data-p="library">Modèles</button></div></header>
+      <div class="body" data-p="blocks"><div id="blocks"></div><button id="add">Ajouter un bloc</button><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px"><label class="check"><input type="checkbox" id="atStart" checked>Dès le début</label><label class="check"><input type="checkbox" id="atEnd" checked>Jusqu’à la fin</label></div></div>
+      <div class="body ex" data-p="examples" hidden><label for="samples">Écris quelques textes à reconnaître, un par ligne. Plus ils sont variés, plus l’expression est juste.</label><textarea id="samples" class="mono" spellcheck="false">FA-2026-001
+FA-2025-417
+FA-2024-098</textarea><p id="found"></p><button class="main" id="guess">Trouver l’expression</button></div>
+      <div class="body lib" data-p="library" hidden></div>
+    </section>
+    <section class="pane" aria-labelledby="testTitle">
+      <header><h2 id="testTitle">Texte à tester</h2><span class="grow"></span><span id="count" role="status" style="color:var(--muted)"></span></header>
+      <div class="test"><pre id="marks" aria-hidden="true"></pre><textarea id="text" spellcheck="false" aria-labelledby="testTitle"></textarea></div>
+      <div class="body" id="groups"></div>
+    </section>
+    <section class="pane" aria-label="Comprendre">
+      <header class="t"><div class="tabs" role="tablist" data-tabs="read"><button role="tab" data-p="why">Explication</button><button role="tab" data-p="export">Code</button></div></header>
+      <div class="body" data-p="why" id="why"></div>
+      <div class="body" data-p="export" hidden><div class="tabs" id="langs" role="group" aria-label="Langage" style="flex-wrap:wrap"></div><pre id="code"></pre><ul class="notes" id="codeNotes" style="padding:0 0 10px"></ul><button id="copyCode">Copier le code</button></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
